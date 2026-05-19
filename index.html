@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator für künstliche Neuronen</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .simulator {
+      width: min(980px, 100%);
+      background: white;
+      border: 2px solid #222;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      text-align: center;
+      font-size: 28px;
+    }
+
+    .stage {
+      position: relative;
+      height: 455px;
+      border-radius: 14px;
+      background: #fff;
+      overflow: visible;
+    }
+
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .node {
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .label {
+      font-size: 17px;
+      color: #777;
+      font-style: italic;
+    }
+
+    .value-control {
+      display: grid;
+      grid-template-columns: 36px 78px 36px;
+      height: 48px;
+      border: 3px solid #111;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .value-control button {
+      border: 0;
+      color: white;
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .minus {
+      background: #c9302c;
+      border-right: 3px solid #111 !important;
+    }
+
+    .plus {
+      background: #0074b8;
+      border-left: 3px solid #111 !important;
+    }
+
+    .value {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Courier New", monospace;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .input1 { left: 18px; top: 35px; }
+    .input2 { left: 18px; bottom: 35px; }
+    .weight1 { left: 285px; top: 75px; }
+    .weight2 {
+      left: 285px;
+      top: 300px;
+    }
+
+    .neuron {
+      position: absolute;
+      z-index: 3;
+      left: 530px;
+      top: 140px;
+      width: 240px;
+      height: 140px;
+      border: 4px solid #111;
+      border-radius: 24px;
+      background: #fff;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: visible;
+    }
+
+    .neuron-half {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: "Courier New", monospace;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .neuron-half:first-child {
+      border-right: 3px solid #111;
+    }
+
+    .neuron-title {
+      position: absolute;
+      top: -34px;
+      z-index: 5;
+      width: 50%;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      color: #777;
+      font-style: italic;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .sigma-title { left: 0; }
+    .s-title { right: 0; }
+
+    .threshold-box {
+      width: 78px;
+      text-align: center;
+      font-family: "Courier New", monospace;
+      font-size: 22px;
+      font-weight: bold;
+      border: 0;
+      outline: 0;
+      background: transparent;
+    }
+
+    .output {
+      position: absolute;
+      z-index: 4;
+      right: 18px;
+      top: 166px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .output .label {
+      font-style: normal;
+    }
+
+    #activation {
+      font-family: "Courier New", monospace;
+      font-size: 42px;
+      font-weight: bold;
+    }
+
+    .formula {
+      margin-top: 20px;
+      padding: 16px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      background: #fafafa;
+      text-align: center;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    .hint {
+      color: #555;
+      font-size: 15px;
+    }
+
+    .control-table {
+      margin-top: 20px;
+      padding: 16px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      background: #fafafa;
+    }
+
+    .control-table h2 {
+      margin: 0 0 12px;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "Courier New", monospace;
+      font-size: 22px;
+      text-align: center;
+      background: white;
+    }
+
+    th, td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #999;
+    }
+
+    th {
+      color: #555;
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+    }
+
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(5), td:nth-child(5) {
+      border-left: 1px solid #333;
+    }
+
+    tr.active-row {
+      background: #ffd21f;
+    }
+
+    .ok {
+      color: #00a030;
+      font-weight: bold;
+    }
+
+    .wrong {
+      color: red;
+      font-weight: bold;
+    }
+
+    .target-input {
+      width: 44px;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      font-family: "Courier New", monospace;
+      font-size: 22px;
+      font-weight: bold;
+      color: #777;
+    }
+
+    @media (max-width: 760px) {
+      .stage {
+        transform: scale(0.72);
+        transform-origin: top left;
+        width: 920px;
+        margin-bottom: -110px;
+      }
+
+      .simulator {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="simulator">
+    <h1>Simulator für künstliche Neuronen</h1>
+
+    <section class="stage" aria-label="Neuron-Simulator">
+      <svg viewBox="0 0 920 455" preserveAspectRatio="none">
+        <line x1="155" y1="78" x2="530" y2="170" stroke="#111" stroke-width="6" stroke-linecap="round" />
+        <line x1="155" y1="352" x2="530" y2="250" stroke="#111" stroke-width="6" stroke-linecap="round" />
+        <line x1="770" y1="210" x2="870" y2="210" stroke="#111" stroke-width="6" stroke-linecap="round" />
+        <polyline points="850,185 875,210 850,235" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+
+      <div class="node input1">
+        <div class="label">e<sub>1</sub></div>
+        <div class="value-control" id="e1Control">
+          <button class="minus" data-target="e1" data-step="-1">−</button>
+          <div class="value" id="e1Value">0</div>
+          <button class="plus" data-target="e1" data-step="1">+</button>
+        </div>
+      </div>
+
+      <div class="node input2">
+        <div class="label">e<sub>2</sub></div>
+        <div class="value-control" id="e2Control">
+          <button class="minus" data-target="e2" data-step="-1">−</button>
+          <div class="value" id="e2Value">0</div>
+          <button class="plus" data-target="e2" data-step="1">+</button>
+        </div>
+      </div>
+
+      <div class="node weight1" id="weight1Node">
+        <div class="label">w<sub>1</sub></div>
+        <div class="value-control" id="w1Control">
+          <button class="minus" data-target="w1" data-step="-0.1">−</button>
+          <div class="value" id="w1Value">0.0</div>
+          <button class="plus" data-target="w1" data-step="0.1">+</button>
+        </div>
+      </div>
+
+      <div class="node weight2" id="weight2Node">
+        <div class="label">w<sub>2</sub></div>
+        <div class="value-control" id="w2Control">
+          <button class="minus" data-target="w2" data-step="-0.1">−</button>
+          <div class="value" id="w2Value">0.0</div>
+          <button class="plus" data-target="w2" data-step="0.1">+</button>
+        </div>
+      </div>
+
+      <div class="neuron">
+        <div class="neuron-title sigma-title">Σ</div>
+        <div class="neuron-title s-title">s</div>
+        <div class="neuron-half">
+          <span id="sigmaValue">0.0</span>
+        </div>
+        <div class="neuron-half">
+          <input class="threshold-box" id="thresholdInput" type="number" step="0.1" value="2" aria-label="Schwellenwert s" />
+        </div>
+      </div>
+
+      <div class="output">
+        <div class="label">a</div>
+        <div id="activation">0</div>
+      </div>
+    </section>
+
+    <section class="control-table">
+      <h2>Kontrolltabelle</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>e<sub>1</sub></th>
+            <th>e<sub>2</sub></th>
+            <th>Σ</th>
+            <th>a</th>
+            <th>Vorgabe</th>
+          </tr>
+        </thead>
+        <tbody id="controlTableBody"></tbody>
+      </table>
+    </section>
+
+
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+
+    const hideWeights = urlParams.get("hideWeights") === "1";
+
+    const editable = {
+      e1: urlParams.get("editE1") !== "0",
+      e2: urlParams.get("editE2") !== "0",
+      w1: urlParams.get("editW1") !== "0",
+      w2: urlParams.get("editW2") !== "0",
+      s: urlParams.get("editS") !== "0",
+      targets: urlParams.get("editTargets") !== "0"
+    };
+
+    function getTargetValue(index, fallback) {
+      const compactTargets = urlParams.get("targets");
+
+      if (compactTargets && /^[01]{4}$/.test(compactTargets)) {
+        return Number(compactTargets[index]);
+      }
+
+      const names = ["target00", "target01", "target10", "target11"];
+      return getUrlNumber(names[index], fallback) === 1 ? 1 : 0;
+    }
+
+    const hasTargets = urlParams.has("targets") ||
+      urlParams.has("target00") ||
+      urlParams.has("target01") ||
+      urlParams.has("target10") ||
+      urlParams.has("target11");
+
+    const targetValues = [
+      getTargetValue(0, 0),
+      getTargetValue(1, 0),
+      getTargetValue(2, 0),
+      getTargetValue(3, 0)
+    ];
+
+    function getUrlNumber(name, fallback) {
+      const value = Number(urlParams.get(name));
+      return Number.isFinite(value) ? value : fallback;
+    }
+
+    const state = {
+      e1: getUrlNumber("e1", 0) === 1 ? 1 : 0,
+      e2: getUrlNumber("e2", 0) === 1 ? 1 : 0,
+      w1: getUrlNumber("w1", 0),
+      w2: getUrlNumber("w2", 0),
+      s: getUrlNumber("s", 2)
+    };
+
+    const elements = {
+      e1: document.getElementById("e1Value"),
+      e2: document.getElementById("e2Value"),
+      w1: document.getElementById("w1Value"),
+      w2: document.getElementById("w2Value"),
+      sigma: document.getElementById("sigmaValue"),
+      threshold: document.getElementById("thresholdInput"),
+      activation: document.getElementById("activation"),
+      controlTableBody: document.getElementById("controlTableBody"),
+      controlTable: document.querySelector(".control-table"),
+      weight1Node: document.getElementById("weight1Node"),
+      weight2Node: document.getElementById("weight2Node"),
+      e1Control: document.getElementById("e1Control"),
+      e2Control: document.getElementById("e2Control"),
+      w1Control: document.getElementById("w1Control"),
+      w2Control: document.getElementById("w2Control")
+    };
+
+    elements.threshold.value = state.s;
+
+    if (hideWeights) {
+      elements.weight1Node.style.display = "none";
+      elements.weight2Node.style.display = "none";
+    }
+
+    if (!editable.e1) {
+      elements.e1Control.querySelectorAll("button").forEach(button => button.style.display = "none");
+      elements.e1Control.style.gridTemplateColumns = "1fr";
+    }
+
+    if (!editable.e2) {
+      elements.e2Control.querySelectorAll("button").forEach(button => button.style.display = "none");
+      elements.e2Control.style.gridTemplateColumns = "1fr";
+    }
+
+    if (!editable.w1) {
+      elements.w1Control.querySelectorAll("button").forEach(button => button.style.display = "none");
+      elements.w1Control.style.gridTemplateColumns = "1fr";
+    }
+
+    if (!editable.w2) {
+      elements.w2Control.querySelectorAll("button").forEach(button => button.style.display = "none");
+      elements.w2Control.style.gridTemplateColumns = "1fr";
+    }
+
+    if (!editable.s) {
+      elements.threshold.disabled = true;
+      elements.threshold.style.pointerEvents = "none";
+    }
+
+    if (!hasTargets) {
+      elements.controlTable.style.display = "none";
+    }
+
+    function formatValue(name, value) {
+      if (name === "w1" || name === "w2" || name === "sigma") {
+        return value.toFixed(1);
+      }
+      return String(value);
+    }
+
+    function calculate(e1, e2) {
+      const sigma = e1 * state.w1 + e2 * state.w2;
+      const activation = sigma > state.s ? 1 : 0;
+      return { sigma, activation };
+    }
+
+    function updateView() {
+      const current = calculate(state.e1, state.e2);
+
+      if (!elements.sigma) {
+        console.error("Element mit id='sigmaValue' wurde nicht gefunden.");
+        return;
+      }
+
+      elements.e1.textContent = formatValue("e1", state.e1);
+      elements.e2.textContent = formatValue("e2", state.e2);
+      elements.w1.textContent = formatValue("w1", state.w1);
+      elements.w2.textContent = formatValue("w2", state.w2);
+      elements.sigma.textContent = formatValue("sigma", current.sigma);
+      elements.activation.textContent = current.activation;
+
+      if (hasTargets) {
+        renderControlTable();
+      }
+    }
+
+    function renderControlTable() {
+      const rows = [
+        { e1: 0, e2: 0 },
+        { e1: 0, e2: 1 },
+        { e1: 1, e2: 0 },
+        { e1: 1, e2: 1 }
+      ];
+
+      elements.controlTableBody.innerHTML = rows.map((row, index) => {
+        const result = calculate(row.e1, row.e2);
+        const target = targetValues[index];
+        const matches = result.activation === target;
+        const active = row.e1 === state.e1 && row.e2 === state.e2 ? "active-row" : "";
+        const targetField = editable.targets
+          ? `<input class="target-input" type="number" min="0" max="1" value="${target}" data-target-index="${index}" aria-label="Vorgabe für ${row.e1}${row.e2}">`
+          : `<span class="target-input">${target}</span>`;
+
+        return `
+          <tr class="${active}">
+            <td>${row.e1}</td>
+            <td>${row.e2}</td>
+            <td>${formatValue("sigma", result.sigma)}</td>
+            <td class="${matches ? "ok" : "wrong"}">${result.activation}</td>
+            <td>${targetField}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll("[data-target-index]").forEach(input => {
+        input.addEventListener("input", () => {
+          const index = Number(input.dataset.targetIndex);
+          targetValues[index] = Number(input.value) === 1 ? 1 : 0;
+          input.value = targetValues[index];
+          updateView();
+        });
+      });
+    }
+
+    document.querySelectorAll("button[data-target]").forEach(button => {
+      button.addEventListener("click", () => {
+        const target = button.dataset.target;
+        const step = Number(button.dataset.step);
+
+        if (target === "e1" || target === "e2") {
+          state[target] = state[target] === 0 ? 1 : 0;
+        } else {
+          state[target] = Number((state[target] + step).toFixed(1));
+        }
+
+        updateView();
+      });
+    });
+
+    elements.threshold.addEventListener("input", () => {
+      const newValue = Number(elements.threshold.value);
+      state.s = Number.isFinite(newValue) ? newValue : 0;
+      updateView();
+    });
+
+    updateView();
+  </script>
+</body>
+</html>
